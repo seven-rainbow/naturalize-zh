@@ -42,3 +42,44 @@ class ScanTests(unittest.TestCase):
         findings = naturalize_audit.scan("项目需要持续深化协作。")
         spans = [(item.start, item.end) for item in findings]
         self.assertEqual(len(spans), len(set(spans)))
+
+
+class ScoreTests(unittest.TestCase):
+    def test_score_stays_in_range(self) -> None:
+        for text in ("普通文本。", "高度重视 " * 100):
+            findings = naturalize_audit.scan(text)
+            self.assertGreaterEqual(naturalize_audit.score(findings, text), 0)
+            self.assertLessEqual(naturalize_audit.score(findings, text), 100)
+
+    def test_repetition_lowers_score_more_than_one_high_signal_match(self) -> None:
+        single = "团队高度重视项目。"
+        repeated = "团队高度重视项目，并持续深化协作，扎实推进落实。"
+        self.assertGreater(
+            naturalize_audit.score(naturalize_audit.scan(single), single),
+            naturalize_audit.score(naturalize_audit.scan(repeated), repeated),
+        )
+
+    def test_long_dense_text_is_not_rewarded_for_length(self) -> None:
+        dense = ("团队高度重视并扎实推进，持续深化工作。") * 30
+        padded = dense + ("普通说明文字。" * 30)
+        dense_score = naturalize_audit.score(naturalize_audit.scan(dense), dense)
+        padded_score = naturalize_audit.score(naturalize_audit.scan(padded), padded)
+        self.assertLessEqual(dense_score, padded_score)
+        self.assertLess(dense_score, 50)
+
+    def test_json_keeps_compatible_fields_and_adds_breakdown(self) -> None:
+        text = "团队高度重视这项工作。"
+        payload = json.loads(
+            naturalize_audit.render_json(naturalize_audit.scan(text), text)
+        )
+        self.assertIn("score", payload)
+        self.assertIn("finding_count", payload)
+        self.assertIn("findings", payload)
+        self.assertIn("score_breakdown", payload)
+        self.assertEqual("bureaucratic-cliche", payload["findings"][0]["rule_id"])
+        self.assertEqual(2, payload["findings"][0]["start"])
+
+    def test_markdown_explains_score_semantics_in_chinese(self) -> None:
+        output = naturalize_audit.render_markdown([], "表达清楚。")
+        self.assertIn("模板化表达风险", output)
+        self.assertNotIn("Estimated naturalness", output)

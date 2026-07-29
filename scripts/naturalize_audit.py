@@ -33,6 +33,14 @@ class Finding:
     end: int
 
 
+@dataclass(frozen=True)
+class ScoreBreakdown:
+    base_risk: int
+    density_risk: int
+    repetition_risk: int
+    total_risk: int
+
+
 RULES = (
     Rule(
         "inflated-importance",
@@ -103,7 +111,8 @@ RULES = (
 )
 
 
-SEVERITY_POINTS = {"low": 3, "medium": 7, "high": 12}
+SEVERITY_POINTS = {"low": 2, "medium": 5, "high": 9}
+REPETITION_POINTS = {"low": 1, "medium": 2, "high": 4}
 
 
 def read_input(args: argparse.Namespace) -> str:
@@ -163,30 +172,85 @@ def scan(text: str) -> list[Finding]:
     return sorted(accepted, key=lambda item: (item.start, item.end, item.rule_id))
 
 
+def _effective_length(text: str) -> int:
+    return max(1, len(re.sub(r"\s+", "", text)))
+
+
+def score_breakdown(findings: list[Finding], text: str) -> ScoreBreakdown:
+    base_risk = min(
+        55,
+        sum(SEVERITY_POINTS[item.severity] for item in findings),
+    )
+    matches_per_100_chars = len(findings) * 100 / _effective_length(text)
+    density_risk = min(20, round(matches_per_100_chars * 2))
+
+    counts: dict[str, int] = {}
+    severity_by_rule: dict[str, str] = {}
+    for item in findings:
+        counts[item.rule_id] = counts.get(item.rule_id, 0) + 1
+        severity_by_rule[item.rule_id] = item.severity
+    repetition_risk = min(
+        25,
+        sum(
+            max(0, count - 1) * REPETITION_POINTS[severity_by_rule[rule_id]]
+            for rule_id, count in counts.items()
+        ),
+    )
+    total_risk = min(100, base_risk + density_risk + repetition_risk)
+    return ScoreBreakdown(
+        base_risk=base_risk,
+        density_risk=density_risk,
+        repetition_risk=repetition_risk,
+        total_risk=total_risk,
+    )
+
+
 def score(findings: list[Finding], text: str) -> int:
-    penalty = sum(SEVERITY_POINTS[item.severity] for item in findings)
-    length_factor = max(1, len(text) // 600)
-    adjusted = penalty // length_factor
-    return max(0, min(100, 100 - adjusted))
+    return 100 - score_breakdown(findings, text).total_risk
+
+
+def render_json(findings: list[Finding], text: str) -> str:
+    breakdown = score_breakdown(findings, text)
+    return json.dumps(
+        {
+            "score": 100 - breakdown.total_risk,
+            "finding_count": len(findings),
+            "score_breakdown": asdict(breakdown),
+            "findings": [asdict(item) for item in findings],
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
 
 
 def render_markdown(findings: list[Finding], text: str) -> str:
-    naturalness = score(findings, text)
-    lines = [f"# Naturalize Audit", "", f"Estimated naturalness score: {naturalness}/100", ""]
+    breakdown = score_breakdown(findings, text)
+    inverse_score = 100 - breakdown.total_risk
+    lines = [
+        "# 中文表达审计",
+        "",
+        f"模板化表达风险反向分：{inverse_score}/100",
+        "",
+        "> 分数越高，仅表示已识别的模板化表达风险越低；"
+        "它不是整体写作质量评分，也不是 AI 生成概率。",
+        "",
+    ]
     if not findings:
-        lines.append("No high-signal machine-tone patterns found.")
+        lines.append("未发现已配置规则覆盖的模板化表达风险。")
         return "\n".join(lines)
 
-    lines.append("| Severity | Category | Pattern | Suggestion |")
+    lines.append("| 严重程度 | 类别 | 命中表达 | 修改建议 |")
     lines.append("| --- | --- | --- | --- |")
     for item in findings:
         lines.append(
             f"| {item.severity} | {item.category} | {item.pattern} | {item.suggestion} |"
         )
     lines.append("")
-    lines.append("## Excerpts")
+    lines.append("## 上下文")
     for item in findings[:20]:
-        lines.append(f"- `{item.pattern}`: {item.excerpt}")
+        lines.append(
+            f"- `{item.pattern}`（字符 {item.start}–{item.end}）：{item.excerpt}"
+        )
     return "\n".join(lines)
 
 
@@ -199,20 +263,9 @@ def main() -> int:
 
     text = read_input(args)
     findings = scan(text)
-    naturalness = score(findings, text)
 
     if args.format == "json":
-        print(
-            json.dumps(
-                {
-                    "score": naturalness,
-                    "finding_count": len(findings),
-                    "findings": [asdict(item) for item in findings],
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
-        )
+        print(render_json(findings, text))
     else:
         print(render_markdown(findings, text))
     return 0
