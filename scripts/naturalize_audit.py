@@ -11,71 +11,96 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 
-@dataclass
+@dataclass(frozen=True)
+class Rule:
+    rule_id: str
+    category: str
+    severity: str
+    pattern: re.Pattern[str]
+    suggestion: str
+    min_occurrences: int = 1
+
+
+@dataclass(frozen=True)
 class Finding:
+    rule_id: str
     category: str
     severity: str
     pattern: str
     excerpt: str
     suggestion: str
+    start: int
+    end: int
 
 
-PATTERNS = [
-    (
+RULES = (
+    Rule(
+        "inflated-importance",
         "inflated_importance",
         "medium",
-        r"至关重要|不可或缺|具有重要意义|关键作用|深远影响",
-        "Replace broad importance claims with a concrete consequence.",
+        re.compile(r"至关重要|不可或缺|具有重要意义|关键作用|深远影响"),
+        "说明具体影响；如果上下文已经给出后果，可保留必要的强调。",
+        min_occurrences=2,
     ),
-    (
+    Rule(
+        "vague-expansion",
         "vague_expansion",
         "medium",
-        r"全方位|多维度|深层次|系统性|持续赋能|全面提升",
-        "Name the specific scope or remove the vague modifier.",
+        re.compile(r"全方位|多维度|深层次|系统性|持续赋能|全面提升"),
+        "说明具体范围，无法说明时删去空泛修饰。",
     ),
-    (
+    Rule(
+        "generic-outcome",
         "generic_outcome",
         "medium",
-        r"提升效率|优化体验|促进发展|实现价值|推动创新|增强竞争力",
-        "Explain who benefits and what changes, if the source supports it.",
+        re.compile(r"提升效率|优化体验|促进发展|实现价值|推动创新|增强竞争力"),
+        "在原文有依据时，说明谁受益以及发生了什么变化。",
     ),
-    (
+    Rule(
+        "marketing-cliche",
         "marketing_cliche",
         "high",
-        r"重塑|赋能|打造闭环|助力增长|激发潜能|开启新篇章|焕新升级",
-        "Replace hype with plain benefit or evidence.",
+        re.compile(r"重塑|赋能|打造闭环|助力增长|激发潜能|开启新篇章|焕新升级"),
+        "用具体收益或已有证据替代宣传口号。",
     ),
-    (
+    Rule(
+        "bureaucratic-cliche",
         "bureaucratic_cliche",
         "high",
-        r"高度重视|扎实推进|持续深化|切实加强|形成合力|落地见效",
-        "Use direct actions, owners, and outcomes where possible.",
+        re.compile(r"高度重视|扎实推进|持续深化|切实加强|形成合力|落地见效"),
+        "尽量写明负责人、动作和结果。",
     ),
-    (
+    Rule(
+        "generic-opening",
         "generic_opening",
         "low",
-        r"随着.{0,12}发展|在当今.{0,12}中|毋庸置疑|众所周知",
-        "Cut throat-clearing and start with the actual point.",
+        re.compile(r"随着.{0,12}发展|在当今.{0,12}中|毋庸置疑|众所周知"),
+        "删去铺垫，直接进入正文。",
     ),
-    (
+    Rule(
+        "generic-conclusion",
         "generic_conclusion",
         "medium",
-        r"总之|综上所述|在未来的发展中|展望未来",
-        "Use a specific conclusion or remove the generic wrap-up.",
+        re.compile(r"总之|综上所述|在未来的发展中|展望未来"),
+        "改成具体结论，或删除没有新增信息的收尾。",
     ),
-    (
+    Rule(
+        "parallel-cadence",
         "parallel_cadence",
         "medium",
-        r"一方面.{0,80}另一方面|不仅.{0,80}还|既.{0,80}又",
-        "Break repeated balanced structures and vary sentence rhythm.",
+        re.compile(r"一方面.{0,80}另一方面|不仅.{0,80}还|既.{0,80}又"),
+        "减少连续对称句式，并按真实逻辑组织句子。",
+        min_occurrences=2,
     ),
-    (
+    Rule(
+        "transition-chain",
         "transition_chain",
         "low",
-        r"首先|其次|此外|最后|与此同时",
-        "Use only transitions that clarify logic.",
+        re.compile(r"首先|其次|此外|最后|与此同时"),
+        "只保留真正帮助读者理解逻辑的转折词。",
+        min_occurrences=2,
     ),
-]
+)
 
 
 SEVERITY_POINTS = {"low": 3, "medium": 7, "high": 12}
@@ -97,20 +122,45 @@ def excerpt(text: str, start: int, end: int, width: int = 28) -> str:
     return text[left:right].replace("\n", " ").strip()
 
 
+def _overlaps(left: Finding, right: Finding) -> bool:
+    return left.start < right.end and right.start < left.end
+
+
 def scan(text: str) -> list[Finding]:
-    findings: list[Finding] = []
-    for category, severity, pattern, suggestion in PATTERNS:
-        for match in re.finditer(pattern, text):
-            findings.append(
+    candidates: list[Finding] = []
+    for rule in RULES:
+        matches = list(rule.pattern.finditer(text))
+        if len(matches) < rule.min_occurrences:
+            continue
+        for match in matches:
+            candidates.append(
                 Finding(
-                    category=category,
-                    severity=severity,
+                    rule_id=rule.rule_id,
+                    category=rule.category,
+                    severity=rule.severity,
                     pattern=match.group(0),
                     excerpt=excerpt(text, match.start(), match.end()),
-                    suggestion=suggestion,
+                    suggestion=rule.suggestion,
+                    start=match.start(),
+                    end=match.end(),
                 )
             )
-    return findings
+
+    severity_rank = {"low": 1, "medium": 2, "high": 3}
+    candidates.sort(
+        key=lambda item: (
+            item.start,
+            -severity_rank[item.severity],
+            -(item.end - item.start),
+            item.rule_id,
+        )
+    )
+    accepted: list[Finding] = []
+    for candidate in candidates:
+        if any(_overlaps(candidate, existing) for existing in accepted):
+            continue
+        accepted.append(candidate)
+    return sorted(accepted, key=lambda item: (item.start, item.end, item.rule_id))
 
 
 def score(findings: list[Finding], text: str) -> int:
