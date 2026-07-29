@@ -115,14 +115,37 @@ SEVERITY_POINTS = {"low": 2, "medium": 5, "high": 9}
 REPETITION_POINTS = {"low": 1, "medium": 2, "high": 4}
 
 
+class InputError(ValueError):
+    pass
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sources = parser.add_mutually_exclusive_group()
+    sources.add_argument("--text", help="要扫描的文本。")
+    sources.add_argument("--file", help="要扫描的 UTF-8 文本文件。")
+    parser.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    return parser
+
+
 def read_input(args: argparse.Namespace) -> str:
-    if args.text:
-        return args.text
-    if args.file:
-        return Path(args.file).read_text(encoding="utf-8")
-    if not sys.stdin.isatty():
-        return sys.stdin.read()
-    raise SystemExit("Provide --text, --file, or stdin input.")
+    if args.text is not None:
+        text = args.text
+    elif args.file is not None:
+        try:
+            text = Path(args.file).read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            raise InputError(f"文件不是有效的 UTF-8：{args.file}") from exc
+        except OSError as exc:
+            raise InputError(f"无法读取文件：{args.file}") from exc
+    elif not sys.stdin.isatty():
+        text = sys.stdin.read()
+    else:
+        raise InputError("请通过 --text、--file 或标准输入提供文本。")
+
+    if not text.strip():
+        raise InputError("输入文本不能为空。")
+    return text
 
 
 def excerpt(text: str, start: int, end: int, width: int = 28) -> str:
@@ -254,20 +277,21 @@ def render_markdown(findings: list[Finding], text: str) -> str:
     return "\n".join(lines)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--text", help="Text to scan.")
-    parser.add_argument("--file", help="UTF-8 text file to scan.")
-    parser.add_argument("--format", choices=["markdown", "json"], default="markdown")
-    args = parser.parse_args()
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        text = read_input(args)
+    except InputError as exc:
+        parser.error(str(exc))
 
-    text = read_input(args)
     findings = scan(text)
-
-    if args.format == "json":
-        print(render_json(findings, text))
-    else:
-        print(render_markdown(findings, text))
+    output = (
+        render_json(findings, text)
+        if args.format == "json"
+        else render_markdown(findings, text)
+    )
+    print(output)
     return 0
 
 

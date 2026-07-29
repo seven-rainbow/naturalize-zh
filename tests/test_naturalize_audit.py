@@ -83,3 +83,57 @@ class ScoreTests(unittest.TestCase):
         output = naturalize_audit.render_markdown([], "表达清楚。")
         self.assertIn("模板化表达风险", output)
         self.assertNotIn("Estimated naturalness", output)
+
+
+class CliTests(unittest.TestCase):
+    def run_cli(
+        self, *args: str, stdin: str | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            input=stdin,
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            cwd=ROOT,
+            check=False,
+        )
+
+    def test_text_json_output(self) -> None:
+        result = self.run_cli("--text", "团队高度重视项目。", "--format", "json")
+        self.assertEqual(0, result.returncode, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertIn("score_breakdown", payload)
+
+    def test_stdin_markdown_output(self) -> None:
+        result = self.run_cli(stdin="表达清楚。")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("模板化表达风险反向分", result.stdout)
+
+    def test_text_and_file_are_mutually_exclusive(self) -> None:
+        result = self.run_cli("--text", "文本", "--file", "input.txt")
+        self.assertEqual(2, result.returncode)
+        self.assertIn("not allowed with argument", result.stderr)
+
+    def test_missing_file_is_a_clean_error(self) -> None:
+        result = self.run_cli("--file", "missing-input.txt")
+        self.assertEqual(2, result.returncode)
+        self.assertIn("无法读取文件", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_empty_input_is_rejected(self) -> None:
+        result = self.run_cli("--text", "   ")
+        self.assertEqual(2, result.returncode)
+        self.assertIn("输入文本不能为空", result.stderr)
+
+    def test_invalid_utf8_is_a_clean_error(self) -> None:
+        with tempfile.NamedTemporaryFile(dir=ROOT, suffix=".txt", delete=False) as handle:
+            handle.write(b"\xff\xfe")
+            path = Path(handle.name)
+        try:
+            result = self.run_cli("--file", str(path))
+        finally:
+            path.unlink(missing_ok=True)
+        self.assertEqual(2, result.returncode)
+        self.assertIn("不是有效的 UTF-8", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
