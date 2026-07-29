@@ -139,7 +139,15 @@ def read_input(args: argparse.Namespace) -> str:
         except OSError as exc:
             raise InputError(f"无法读取文件：{args.file}") from exc
     elif not sys.stdin.isatty():
-        text = sys.stdin.read()
+        try:
+            stdin_buffer = getattr(sys.stdin, "buffer", None)
+            text = (
+                stdin_buffer.read().decode("utf-8")
+                if stdin_buffer is not None
+                else sys.stdin.read()
+            )
+        except UnicodeDecodeError as exc:
+            raise InputError("标准输入不是有效的 UTF-8。") from exc
     else:
         raise InputError("请通过 --text、--file 或标准输入提供文本。")
 
@@ -181,9 +189,9 @@ def scan(text: str) -> list[Finding]:
     severity_rank = {"low": 1, "medium": 2, "high": 3}
     candidates.sort(
         key=lambda item: (
-            item.start,
             -severity_rank[item.severity],
             -(item.end - item.start),
+            item.start,
             item.rule_id,
         )
     )

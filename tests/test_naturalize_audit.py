@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from scripts import naturalize_audit
@@ -38,10 +39,11 @@ class ScanTests(unittest.TestCase):
         self.assertEqual("高度重视", text[finding.start:finding.end])
         self.assertGreater(finding.end, finding.start)
 
-    def test_overlapping_matches_are_not_counted_twice(self) -> None:
-        findings = naturalize_audit.scan("项目需要持续深化协作。")
-        spans = [(item.start, item.end) for item in findings]
-        self.assertEqual(len(spans), len(set(spans)))
+    def test_overlap_keeps_stronger_more_useful_rule(self) -> None:
+        findings = naturalize_audit.scan("平台持续赋能团队。")
+        self.assertEqual(1, len(findings))
+        self.assertEqual("marketing-cliche", findings[0].rule_id)
+        self.assertEqual("赋能", findings[0].pattern)
 
 
 class ScoreTests(unittest.TestCase):
@@ -110,6 +112,17 @@ class CliTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("模板化表达风险反向分", result.stdout)
 
+    def test_missing_input_source_has_distinct_error(self) -> None:
+        args = naturalize_audit.build_parser().parse_args([])
+        fake_stdin = mock.Mock()
+        fake_stdin.isatty.return_value = True
+        with mock.patch.object(naturalize_audit.sys, "stdin", fake_stdin):
+            with self.assertRaisesRegex(
+                naturalize_audit.InputError,
+                "请通过 --text、--file 或标准输入提供文本",
+            ):
+                naturalize_audit.read_input(args)
+
     def test_text_and_file_are_mutually_exclusive(self) -> None:
         result = self.run_cli("--text", "文本", "--file", "input.txt")
         self.assertEqual(2, result.returncode)
@@ -137,3 +150,16 @@ class CliTests(unittest.TestCase):
         self.assertEqual(2, result.returncode)
         self.assertIn("不是有效的 UTF-8", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
+
+    def test_invalid_utf8_from_redirected_stdin_is_a_clean_error(self) -> None:
+        result = subprocess.run(
+            [sys.executable, "-X", "utf8", str(SCRIPT)],
+            input=b"\xff\xfe",
+            capture_output=True,
+            cwd=ROOT,
+            check=False,
+        )
+        stderr = result.stderr.decode("utf-8", errors="replace")
+        self.assertEqual(2, result.returncode)
+        self.assertIn("标准输入不是有效的 UTF-8", stderr)
+        self.assertNotIn("Traceback", stderr)

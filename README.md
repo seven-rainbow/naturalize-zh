@@ -163,7 +163,7 @@ Use $naturalize-zh in deep mode to rewrite this social post without adding facts
 输出方向：
 
 ```text
-本研究分析了该方法在复杂场景中的应用效果，并讨论了后续改进方向。
+本研究探讨了该方法在复杂场景中的作用。
 ```
 
 ## 可识别的问题类型
