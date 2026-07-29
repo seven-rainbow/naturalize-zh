@@ -73,13 +73,17 @@ Use $naturalize-zh to rewrite this Chinese paragraph in a more natural style:
 [粘贴你的文本]
 ```
 
-### 只返回改写结果
+默认只返回改写后的文本，不附加标题、诊断或修改说明。
+
+### 查看诊断或修改说明
 
 ```text
-Use $naturalize-zh to lightly polish this paragraph. Only return the rewritten text:
+Use $naturalize-zh to diagnose the machine-like patterns in this paragraph, then rewrite it and briefly explain the changes:
 
 [粘贴你的文本]
 ```
+
+诊断、评分、版本对照和修改说明都需要明确提出；未提出时不会自动附加。
 
 ### 指定场景和语气
 
@@ -109,6 +113,11 @@ Use $naturalize-zh in light mode to polish this email:
 ```
 
 ```text
+Use $naturalize-zh in standard mode to rewrite this report clearly and concisely:
+...
+```
+
+```text
 Use $naturalize-zh in deep mode to rewrite this social post without adding facts:
 ...
 ```
@@ -126,7 +135,7 @@ Use $naturalize-zh in deep mode to rewrite this social post without adding facts
 输出方向：
 
 ```text
-项目团队已完成本次升级的协同安排，并开始推进方案落地。
+项目团队正在推进本次升级方案。
 ```
 
 ### 自媒体文案
@@ -140,7 +149,7 @@ Use $naturalize-zh in deep mode to rewrite this social post without adding facts
 输出方向：
 
 ```text
-这款工具主要帮你减少重复操作，上手比较快，日常整理资料会省一些时间。
+这款工具会改变你的工作方式，使用起来更直观。
 ```
 
 ### 学术或技术摘要
@@ -193,12 +202,13 @@ python scripts\naturalize_audit.py --file input.md --format json
 
 脚本会输出：
 
-- 估算自然度评分。
-- 命中的机器感表达。
-- 问题类别和严重程度。
+- 模板化表达风险反向分。
+- 命中的模板化表达及其位置。
+- 规则标识、问题类别和严重程度。
+- 基础风险、密度风险和重复风险分项。
 - 简短修改建议。
 
-脚本只做扫描，不会自动改写文本。
+分数范围为 `0–100`。分数越高，只表示内置规则发现的模板化表达越少；高分不能证明文本由人类创作，也不能证明事实正确或整体质量优秀。脚本只做扫描，不会自动改写文本。
 
 ## 文件说明
 
@@ -206,25 +216,21 @@ python scripts\naturalize_audit.py --file input.md --format json
 - `agents/openai.yaml`：Codex UI 展示信息。
 - `references/patterns-zh.md`：中文机器腔模式清单。
 - `references/rewrite-playbook.md`：不同场景和改写深度的处理方法。
-- `references/scoring.md`：自然度评分标准。
+- `references/scoring.md`：模板化表达风险反向分说明。
 - `scripts/naturalize_audit.py`：文本审计脚本。
+- `tests/`：审计规则、评分和命令行行为的回归测试。
 
 ## 输出格式
 
-默认输出：
+默认只输出改写后的文本。只有在你明确要求诊断、评分、版本对照或修改说明时，Codex 才会附加相应分析。
 
-```text
-改写后
-...
+## 开发验证
 
-主要调整
-- ...
+运行完整自动化测试：
 
-保留/不确定的信息
-- ...
+```powershell
+python -m unittest discover -s tests -v
 ```
-
-如果你明确要求“只给结果”，Codex 只会返回改写后的文本。
 
 ## 使用原则
 
@@ -233,3 +239,4 @@ python scripts\naturalize_audit.py --file input.md --format json
 - 不把专业术语改成不准确的口语。
 - 不为了“更像人写”而删除必要的限定条件。
 - 优先让文本清楚、具体、可信，而不是故意制造错误或混乱。
+- 不承诺或协助绕过 AI 检测器。
