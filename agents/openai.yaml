@@ -1,7 +1,7 @@
 interface:
   display_name: "Naturalize ZH"
   short_description: "中文文本自然化与机器腔审校"
-  default_prompt: "Use $naturalize-zh to make this Chinese text more natural while preserving facts."
+  default_prompt: "Use $naturalize-zh to rewrite this Chinese text naturally, preserve every factual claim, and return only the rewritten text."
 
 policy:
   allow_implicit_invocation: true

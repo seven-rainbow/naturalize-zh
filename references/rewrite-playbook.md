@@ -2,62 +2,88 @@
 
 ## Rewrite Depth
 
-`light`
+### `light`
 
-- Keep paragraph order and most sentences.
-- Remove filler, repeated transitions, and obvious cliches.
-- Use when the user needs a conservative edit.
+- Choose for proofreading, conservative edits, or text that already has a sound structure.
+- Keep paragraph order, claims, emphasis, and most sentence boundaries.
+- Remove filler, duplicated transitions, awkward collocations, and obvious clichés.
+- Verify every number, name, qualifier, and technical term.
 
-`standard`
+```text
+原文：在本次会议当中，我们针对后续安排进行了相关讨论。
+改写：本次会议讨论了后续安排。
+```
 
-- Default mode.
-- Merge repetitive points, vary sentence length, and replace generic phrasing with direct claims.
-- Keep all facts and intended emphasis.
+### `standard`
 
-`deep`
+- Use by default.
+- Merge repeated points, restore clear actors and actions, repair local logic, and vary sentence length.
+- Reorder sentences within a paragraph only when it improves the existing argument.
+- Preserve every factual claim, causal relationship, scope limit, and degree of certainty.
 
-- Rebuild structure and flow.
-- Use only when the user asks for major rewriting, style transfer, or stronger readability.
-- Do not add new factual content unless the user provides it.
+```text
+原文：项目团队高度重视测试工作，通过持续深化协作，切实提升测试效率。
+改写：项目团队加强了测试协作。
+```
 
-## Core Tactics
+Add a concrete effect such as `减少重复检查` only when the source context supports it.
 
-- Replace inflated claims with precise claims: `至关重要` -> explain what depends on it.
-- Replace vague benefits with concrete effects: `提升效率` -> who saves what step or time, if known.
-- Break list cadence by mixing short and medium sentences.
-- Delete throat-clearing phrases: `随着时代的发展`, `在当今社会`, `毋庸置疑`.
-- Keep ordinary wording when it is clearer than polished wording.
-- Use contractions and colloquial rhythm only when the target channel allows it.
-- Keep professional terms in technical, academic, policy, and legal writing.
+### `deep`
+
+- Choose only for an explicit major rewrite, style transfer, or severe structural problems.
+- Rebuild paragraph order, combine or split sentences, and replace the original framing.
+- Preserve claims and evidence even when their presentation changes.
+- Do not supply missing examples, data, scenes, quotations, or conclusions.
+
+```text
+原文：首先要检查输入。输入检查很重要。其次运行任务。最后查看结果。
+改写：运行任务前先检查输入，完成后再核对结果。
+```
 
 ## Scenario Guidance
 
-Business:
+### Business
 
-- Name owner, action, risk, and decision where possible.
-- Use measured wording; avoid slogans.
+- Preserve owners, decisions, deadlines, risks, and commitments.
+- Change slogans and abstract coordination language first.
+- Do not invent delivery dates, accountable teams, or measurable outcomes.
 
-Technical:
+### Technical
 
-- Preserve exact terms, inputs, outputs, constraints, and failure modes.
-- Do not turn precise language into casual paraphrase.
+- Preserve exact terms, inputs, outputs, constraints, commands, and failure modes.
+- Change vague benefits and unnecessary framing first.
+- Do not simplify a term into an inaccurate colloquial substitute or infer an implementation detail.
 
-Academic:
+### Academic
 
-- Preserve claims, scope, evidence level, and uncertainty.
-- Avoid exaggerating significance.
+- Preserve methods, evidence level, sample scope, citations, limitations, and uncertainty.
+- Change inflated significance claims and generic conclusions first.
+- Do not strengthen causality, generalize beyond the sample, or fabricate references.
 
-Self-media:
+### Self-media
 
-- Use shorter sentences and more direct transitions.
-- Keep personality, but avoid fake intimacy or exaggerated emotion.
+- Preserve the writer's position, concrete experience, and intentional personality.
+- Change uniform sentence rhythm, fake intimacy, and generic emotional uplift first.
+- Do not invent personal scenes, feelings, dialogue, or product experience.
 
-Resume or application:
+### Résumé or Application
 
-- Preserve truthful experience.
-- Strengthen action and result only when the source supports it.
+- Preserve truthful roles, actions, dates, skills, and results.
+- Change passive wording and repetition first.
+- Do not add metrics, leadership scope, awards, credentials, or responsibilities.
 
-Marketing:
+### Marketing
 
-- Keep the offer clear.
-- Replace generic hype with concrete user benefit and proof, if supplied.
+- Preserve the actual offer, audience, conditions, evidence, and limitations.
+- Change hype and vague benefit claims first.
+- Do not add testimonials, performance figures, urgency, guarantees, or comparative claims.
+
+## Final Preservation Check
+
+Compare the rewrite with the source before responding:
+
+1. Facts, numbers, dates, names, and quotations still match.
+2. Qualifiers such as `可能`, `约`, `部分`, and `在……条件下` remain intact.
+3. Causality and chronology are not stronger or clearer than the evidence allows.
+4. Exact terminology has not drifted.
+5. No example, experience, source, result, or credential was added.

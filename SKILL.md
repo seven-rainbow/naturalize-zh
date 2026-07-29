@@ -1,52 +1,36 @@
 ---
 name: naturalize-zh
-description: Chinese text naturalization and machine-tone editing. Use when Codex needs to rewrite Chinese text to sound more natural, human-edited, specific, and context-aware; reduce formulaic AI writing patterns, generic summaries, stiff transitions, marketing cliches, bureaucratic phrasing, or mechanical rhythm; preserve facts and intent; and avoid promising AI-detector bypasses.
+description: Rewrite, polish, diagnose, compare, or score Chinese text for naturalness and template-expression risk. Use when Codex needs to make Chinese prose sound natural, specific, and context-aware; reduce formulaic AI-like phrasing, stiff transitions, marketing cliches, bureaucratic language, or mechanical rhythm; preserve facts and intent; or explain why a passage sounds machine-written without claiming AI-detector certainty.
 ---
 
 # Naturalize Chinese Text
 
-Use this skill to make Chinese text read like it was written or edited by a careful human. Improve naturalness, rhythm, specificity, and tone while preserving facts and intent.
-
-Do not promise to bypass AI detectors. Do not invent facts, citations, personal experiences, data, examples, dates, organizations, results, or credentials. If the source text lacks detail, either keep the statement general or mark the gap.
+Improve Chinese prose without inventing facts or flattening necessary technical language.
 
 ## Workflow
 
-1. Identify the text purpose, audience, channel, and expected tone.
-2. Choose the rewrite depth:
-   - `light`: remove obvious stiffness and filler while keeping structure.
-   - `standard`: default; improve sentence rhythm, structure, and word choice.
-   - `deep`: rebuild flow and phrasing while preserving all factual claims.
-3. Scan for machine-tone patterns:
-   - inflated importance claims, vague benefits, generic positive endings
-   - repeated transitions, list-heavy rhythm, parallel slogans
-   - stiff bureaucratic or marketing phrases
-   - abstract nouns replacing concrete actions
-   - unsupported specifics or suspiciously polished details
-4. Rewrite by replacing generic claims with direct wording, varying sentence length, removing filler, and matching the user's context.
-5. Verify factual preservation before responding.
+1. Infer purpose, audience, channel, and tone from the request and source. If context is missing, use clear, restrained general written Chinese.
+2. Select `light`, `standard`, or `deep`; default to `standard`.
+3. Diagnose patterns in context. Treat matches as editing clues, not proof that text is AI-generated.
+4. Rewrite in this order: remove empty framing, restore concrete actors and actions, repair logic, then adjust rhythm and wording.
+5. Compare against the source and verify facts, numbers, dates, qualifiers, proper nouns, terminology, causality, and uncertainty.
+
+## Safety Boundaries
+
+- Do not add facts, evidence, citations, examples, personal experience, data, organizations, results, or credentials.
+- Do not strengthen conclusions beyond the source.
+- Do not remove necessary qualifications or replace exact terms with inaccurate colloquial wording.
+- Do not promise AI-detector evasion or describe the audit score as AI probability.
 
 ## Output
 
-Default response:
+Return only the rewritten text by default.
 
-```markdown
-改写后
-...
+When the user asks for diagnosis, scoring, comparison, or an explanation, include only the requested analysis. When the user explicitly asks for only the final text, add no heading or commentary.
 
-主要调整
-- ...
+## Resource Routing
 
-保留/不确定的信息
-- ...
-```
-
-When the user asks for only the final text, output only the rewritten text.
-
-When facts are uncertain, do not fill them in. Use wording such as `这里需要补充具体数据` only if the user asked for notes; otherwise keep the rewritten text neutral.
-
-## Reference Use
-
-- Read `references/patterns-zh.md` when diagnosing AI-like phrasing or explaining what changed.
-- Read `references/rewrite-playbook.md` when choosing tone, rewrite depth, or scenario-specific tactics.
-- Read `references/scoring.md` when the user asks for scoring, evaluation, comparison, or quality checks.
-- Use `scripts/naturalize_audit.py` for deterministic scanning of longer text before rewriting.
+- Read `references/patterns-zh.md` for diagnosis, false-positive boundaries, or change explanations.
+- Read `references/rewrite-playbook.md` for rewrite depth and scenario-specific decisions.
+- Read `references/scoring.md` for evaluation, scoring, or version comparison.
+- Run `scripts/naturalize_audit.py` on longer text or when the user requests deterministic pattern scanning.

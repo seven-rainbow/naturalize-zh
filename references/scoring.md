@@ -1,27 +1,40 @@
-# Naturalness Scoring
+# Template-Expression Risk Score
 
-Use this rubric when the user asks for evaluation or when comparing versions. Scores are guidance, not a guarantee.
+The audit script reports an inverse risk score from 0 to 100. A higher score means only that the built-in rules found less template-like wording.
 
-## 100-Point Rubric
+The score combines:
 
-- Natural rhythm, 20: varied sentence length, human pacing, no repeated template cadence.
-- Specificity, 15: concrete actors, actions, constraints, and examples when available.
-- Tone fit, 15: matches audience, channel, and purpose.
-- Factual preservation, 20: no invented data, sources, quotes, or experiences.
-- Concision, 10: removes filler without losing needed nuance.
-- Structure, 10: clear flow without mechanical transition chains.
-- Trustworthiness, 10: uncertainty and limits are handled honestly.
+- Base risk from finding severity.
+- Density risk from findings relative to non-whitespace text length.
+- Repetition risk from repeated findings under the same rule.
 
-## Thresholds
+All three components are bounded so one rule cannot reduce the score without limit. Context-dependent rules require repeated matches before they produce findings.
 
-- 90-100: polished and natural; only minor edits needed.
-- 80-89: usable; a few generic or stiff phrases remain.
-- 65-79: readable but noticeably template-like.
-- Below 65: heavy rewrite recommended.
+## Interpretation
 
-## Red Flags
+- `90–100`: few or no configured risks.
+- `70–89`: some expressions deserve review.
+- `40–69`: repeated or dense template patterns.
+- `0–39`: extensive configured patterns; manual review recommended.
 
-- New claims appear in the rewrite.
-- The text sounds more persuasive by adding unsupported specificity.
-- The rewrite removes necessary caveats.
-- The conclusion becomes broader than the source supports.
+Use the bands for triage and version comparison, not as calibrated probabilities.
+
+## What the Score Does Not Measure
+
+The score does not measure:
+
+- Factual accuracy.
+- Overall writing quality.
+- Authorship or whether AI generated the text.
+- Grammar, argument quality, originality, or audience fit outside the configured rules.
+
+A score of `100` means “no configured rule matched,” not “perfect writing.” A lower score is a prompt for editorial review, not a verdict.
+
+## Comparing Versions
+
+When comparing two versions:
+
+1. Confirm both preserve the same factual content.
+2. Compare finding categories and excerpts, not only the total score.
+3. Prefer the version that fits the audience and purpose, even if scores are close.
+4. Do not improve a score by deleting necessary technical, legal, academic, or policy wording.
